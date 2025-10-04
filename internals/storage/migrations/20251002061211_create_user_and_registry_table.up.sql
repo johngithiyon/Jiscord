@@ -1,0 +1,60 @@
+-- ===========================
+-- UP MIGRATION
+-- ===========================
+
+-- 1️⃣ Registry Tables
+
+CREATE TABLE IF NOT EXISTS email_registry (
+    email VARCHAR(255) PRIMARY KEY,
+    user_id BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS username_registry (
+    username VARCHAR(100) PRIMARY KEY,
+    user_id BIGINT NOT NULL
+);
+
+-- 2️⃣ Partitioned Users Table
+
+CREATE TABLE IF NOT EXISTS users (
+    id BIGSERIAL NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    username VARCHAR(100) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    is_verified BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (id)
+) PARTITION BY HASH (id);
+
+-- 3️⃣ Users Table Partitions (8 partitions)
+
+CREATE TABLE IF NOT EXISTS users_p0 PARTITION OF users
+FOR VALUES WITH (MODULUS 8, REMAINDER 0);
+
+CREATE TABLE IF NOT EXISTS users_p1 PARTITION OF users
+FOR VALUES WITH (MODULUS 8, REMAINDER 1);
+
+CREATE TABLE IF NOT EXISTS users_p2 PARTITION OF users
+FOR VALUES WITH (MODULUS 8, REMAINDER 2);
+
+CREATE TABLE IF NOT EXISTS users_p3 PARTITION OF users
+FOR VALUES WITH (MODULUS 8, REMAINDER 3);
+
+CREATE TABLE IF NOT EXISTS users_p4 PARTITION OF users
+FOR VALUES WITH (MODULUS 8, REMAINDER 4);
+
+CREATE TABLE IF NOT EXISTS users_p5 PARTITION OF users
+FOR VALUES WITH (MODULUS 8, REMAINDER 5);
+
+CREATE TABLE IF NOT EXISTS users_p6 PARTITION OF users
+FOR VALUES WITH (MODULUS 8, REMAINDER 6);
+
+CREATE TABLE IF NOT EXISTS users_p7 PARTITION OF users
+FOR VALUES WITH (MODULUS 8, REMAINDER 7);
+
+-- 4️⃣ Indexes on Users Table
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_id ON users (id);
+
+-- Notes:
+-- Global uniqueness of email and username is enforced by registry tables
